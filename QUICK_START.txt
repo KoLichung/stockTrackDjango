@@ -1,0 +1,88 @@
+═══════════════════════════════════════════════════════════
+  股票爬蟲 - 快速開始指南
+═══════════════════════════════════════════════════════════
+
+【最佳選擇】Yahoo Finance 爬蟲 🏆
+────────────────────────────────────────────────────────────
+
+✅ 可取得完整資料：
+   - 股價 ✅
+   - 本益比 ✅
+   - 每股淨值 ✅
+   - 股本 ✅
+   - 市值 ✅
+
+✅ 穩定可靠，無反爬蟲限制
+✅ 支援上市 (.TW) 和上櫃 (.TWO)
+
+
+【快速測試】
+────────────────────────────────────────────────────────────
+
+# 測試單一股票
+python manage.py test_crawler_yahoo 2330
+
+# 測試多支股票
+./test_multiple_stocks.sh
+
+
+【查看結果】
+────────────────────────────────────────────────────────────
+
+瀏覽器訪問：
+  http://localhost:8000/admin/stocks/stockdailydata/
+
+命令行查看：
+  python -c "
+  import os, django
+  os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'stockTrackProject.settings')
+  django.setup()
+  from stocks.models import StockDailyData
+  from datetime import date
+  for d in StockDailyData.objects.filter(date=date.today()).order_by('stock__stock_code'):
+      print(f'{d.stock.stock_code} | 股價 {d.closing_price} | 市值 {d.market_cap:.2f}億')
+  "
+
+
+【自動爬取】
+────────────────────────────────────────────────────────────
+
+已設定為每天下午 2:00 自動爬取所有股票
+
+啟動方式：
+  # Docker（推薦）
+  docker-compose up -d
+
+  # 本地開發
+  # 終端 1: Redis
+  docker run -d -p 6379:6379 redis
+  
+  # 終端 2: Celery Worker
+  celery -A stockTrackProject worker -l info
+  
+  # 終端 3: Celery Beat
+  celery -A stockTrackProject beat -l info
+
+
+【三種爬蟲比較】
+────────────────────────────────────────────────────────────
+
+GoodInfo：    ❌ 無法使用（反爬蟲）
+TWSE API：    ⚠️  可用但資料不完整（缺股本、市值）
+Yahoo Finance：✅ 推薦使用（資料完整、穩定）
+
+
+【測試結果範例】
+────────────────────────────────────────────────────────────
+
+2330 台積電（上市）| 股價 1,805.00 | 每股淨值 192.74 | 市值 471,971.94億 ✅
+1264 德麥（上櫃）  | 股價 279.00   | 每股淨值 92.96  | 市值 103.38億     ✅
+
+
+【更多資訊】
+────────────────────────────────────────────────────────────
+
+詳細說明：YAHOO_CRAWLER_SUCCESS.txt
+使用指南：README.md
+
+═══════════════════════════════════════════════════════════

@@ -1,0 +1,134 @@
+{% extends 'stocks/base.html' %}
+
+{% block title %}{{ stock.stock_code }} {{ stock.stock_name }} - 股票追蹤系統{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <h2>{{ stock.stock_code }} - {{ stock.stock_name }}</h2>
+            <p style="margin-top: 0.5rem; color: #666;">
+                {% if stock.source == 'competence' %}
+                    <span class="badge badge-success">有競爭力</span>
+                {% elif stock.source == 'not-competence' %}
+                    <span class="badge badge-warning">非核心競爭力</span>
+                {% else %}
+                    <span class="badge badge-info">機會股</span>
+                {% endif %}
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID={{ stock.stock_code }}" target="_blank" class="btn" style="background: #FF6B6B;">
+                📊 GoodInfo
+            </a>
+            <a href="{% url 'stocks:stock_list' %}" class="btn">← 返回</a>
+        </div>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+        <div>
+            <h3 style="margin-bottom: 1rem; color: #667eea;">估值資訊</h3>
+            <table style="width: 100%;">
+                <tr>
+                    <th style="width: 40%;">DCF 估值</th>
+                    <td>{{ stock.dcf_valuation|default:"-" }}</td>
+                </tr>
+                <tr>
+                    <th>評估日期</th>
+                    <td>{{ stock.evaluation_date|default:"-" }}</td>
+                </tr>
+                <tr>
+                    <th>價差</th>
+                    <td>{{ stock.price_diff|default:"-" }}</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div>
+            <h3 style="margin-bottom: 1rem; color: #667eea;">質性分析</h3>
+            <table style="width: 100%;">
+                <tr>
+                    <th style="width: 40%;">財務健全度</th>
+                    <td>{{ stock.financial_health|default:"-" }}</td>
+                </tr>
+                <tr>
+                    <th>股權集中度</th>
+                    <td>{{ stock.ownership_concentration|default:"-" }}</td>
+                </tr>
+                <tr>
+                    <th>盈餘分配</th>
+                    <td>{{ stock.dividend_policy|default:"-" }}</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    
+    {% if stock.business_fundamentals %}
+    <div style="margin-top: 2rem;">
+        <h3 style="margin-bottom: 1rem; color: #667eea;">企業基本面</h3>
+        <p style="background: #f8f9fa; padding: 1rem; border-radius: 5px;">{{ stock.business_fundamentals }}</p>
+    </div>
+    {% endif %}
+    
+    {% if stock.management_team %}
+    <div style="margin-top: 1.5rem;">
+        <h3 style="margin-bottom: 1rem; color: #667eea;">管理團隊</h3>
+        <p style="background: #f8f9fa; padding: 1rem; border-radius: 5px; white-space: pre-wrap;">{{ stock.management_team }}</p>
+    </div>
+    {% endif %}
+    
+    {% if stock.note_1 or stock.note_2 %}
+    <div style="margin-top: 1.5rem;">
+        <h3 style="margin-bottom: 1rem; color: #667eea;">備註</h3>
+        {% if stock.note_1 %}
+        <p style="background: #fff3cd; padding: 1rem; border-radius: 5px; margin-bottom: 0.5rem;">{{ stock.note_1 }}</p>
+        {% endif %}
+        {% if stock.note_2 %}
+        <p style="background: #d1ecf1; padding: 1rem; border-radius: 5px;">{{ stock.note_2 }}</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h3 style="margin-bottom: 1.5rem; color: #667eea;">歷史股價數據（最近 30 天）</h3>
+    {% if daily_data %}
+    <table>
+        <thead>
+            <tr>
+                <th>日期</th>
+                <th>股價（成交價）</th>
+                <th>PER</th>
+                <th>每股淨值（元）</th>
+                <th>資本額（億）</th>
+                <th>市值（億）</th>
+                <th>狀態</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for data in daily_data %}
+            <tr>
+                <td data-label="日期">{{ data.date }}</td>
+                <td data-label="股價">{% if data.closing_price %}{{ data.closing_price|floatformat:2 }}{% else %}-{% endif %}</td>
+                <td data-label="PER">{% if data.per %}{{ data.per|floatformat:2 }}{% else %}-{% endif %}</td>
+                <td data-label="每股淨值">{% if data.book_value_per_share %}{{ data.book_value_per_share|floatformat:2 }}{% else %}-{% endif %}</td>
+                <td data-label="資本額(億)">{% if data.capital %}{{ data.capital|floatformat:2 }}{% else %}-{% endif %}</td>
+                <td data-label="市值(億)">{% if data.market_cap %}{{ data.market_cap|floatformat:2 }}{% else %}-{% endif %}</td>
+                <td data-label="狀態">
+                    {% if data.crawl_status == 'success' %}
+                        <span class="badge badge-success">成功</span>
+                    {% elif data.crawl_status == 'failed' %}
+                        <span class="badge" style="background: #f8d7da; color: #721c24;">失敗</span>
+                    {% else %}
+                        <span class="badge" style="background: #e2e3e5; color: #383d41;">待處理</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="text-align: center; padding: 2rem; color: #666;">目前沒有歷史數據</p>
+    {% endif %}
+</div>
+{% endblock %}

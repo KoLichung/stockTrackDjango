@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # Redis - Celery 的訊息代理
+  redis:
+    image: redis:7-alpine
+    container_name: stocktrack_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  # Django Web 應用
+  web:
+    build: .
+    container_name: stocktrack_web
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+    environment:
+      - DEBUG=True
+      - REDIS_HOST=redis
+    restart: unless-stopped
+
+  # Celery Worker - 執行背景任務
+  celery_worker:
+    build: .
+    container_name: stocktrack_celery_worker
+    command: celery -A stockTrackProject worker --loglevel=info
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+      - web
+    environment:
+      - REDIS_HOST=redis
+    restart: unless-stopped
+
+  # Celery Beat - 定時任務排程器
+  celery_beat:
+    build: .
+    container_name: stocktrack_celery_beat
+    command: celery -A stockTrackProject beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+      - web
+      - celery_worker
+    environment:
+      - REDIS_HOST=redis
+    restart: unless-stopped
+
+volumes:
+  redis_data:

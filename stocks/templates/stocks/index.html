@@ -1,0 +1,67 @@
+{% extends 'stocks/base.html' %}
+
+{% block title %}首頁 - 股票追蹤系統{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>總股票數</h3>
+        <div class="number">{{ total_stocks }}</div>
+    </div>
+    <div class="stat-card">
+        <h3>有競爭力</h3>
+        <div class="number">{{ competence_count }}</div>
+    </div>
+    <div class="stat-card">
+        <h3>非核心競爭力</h3>
+        <div class="number">{{ not_competence_count }}</div>
+    </div>
+    <div class="stat-card">
+        <h3>機會股</h3>
+        <div class="number">{{ opportunity_count }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <h2 style="margin-bottom: 1.5rem;">最近更新的股票</h2>
+    {% if recent_updates %}
+    <table>
+        <thead>
+            <tr>
+                <th>股票代碼</th>
+                <th>公司名稱</th>
+                <th>日期</th>
+                <th>股價</th>
+                <th>PBR</th>
+                <th>PER</th>
+                <th>市值(億)</th>
+                <th>更新時間</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for data in recent_updates %}
+            <tr>
+                <td><a href="{% url 'stocks:stock_detail' data.stock.stock_code %}" class="btn" style="padding: 0.3rem 0.8rem;">{{ data.stock.stock_code }}</a></td>
+                <td>{{ data.stock.stock_name }}</td>
+                <td>{{ data.date }}</td>
+                <td>{{ data.closing_price|default:"-" }}</td>
+                <td>{{ data.pbr|default:"-" }}</td>
+                <td>{{ data.per|default:"-" }}</td>
+                <td>{{ data.market_cap|default:"-" }}</td>
+                <td>{{ data.updated_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>目前沒有爬取資料。</p>
+    {% endif %}
+</div>
+
+<div class="card" style="text-align: center;">
+    <h2 style="margin-bottom: 1rem;">快速操作</h2>
+    <p style="margin-bottom: 1.5rem;">使用下方按鈕進行常用操作</p>
+    <a href="{% url 'stocks:stock_list' %}" class="btn" style="margin: 0.5rem;">瀏覽所有股票</a>
+    <a href="/admin/" class="btn" style="margin: 0.5rem;">進入管理後台</a>
+</div>
+{% endblock %}
